@@ -31,6 +31,11 @@ func main() {
 	} else {
 		defer dbPool.Close()
 		log.Printf("[DB] %s | PostgreSQL connected (timezone=%s)", helper.FormatWIB(helper.NowWIB()), cfg.DBTimezone)
+		if err := config.RunMigrations(ctx, dbPool); err != nil {
+			appErr := helper.ClassifyError(err)
+			appErr.Endpoint = "STARTUP:MIGRATE"
+			helper.LogErrorToTerminal(appErr)
+		}
 	}
 
 	// Initialize HTTP rate limiter (with background cleanup goroutine)
