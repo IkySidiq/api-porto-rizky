@@ -443,3 +443,43 @@ func TestTechnologyEndpoints(t *testing.T) {
 		t.Fatalf("DELETE /technologies/abc = %d, want 400", recDelBad.Code)
 	}
 }
+
+func TestSessionValidationForceLogout(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	srv := newTestServer(ctx)
+	defer helper.SetSessionValidator(nil)
+
+	// Simulate an evicted session (only "session-2" and "session-3" are active; "session-1" was kicked out)
+	helper.SetSessionValidator(func(_ context.Context, sessionID string) (bool, error) {
+		return sessionID == "session-2" || sessionID == "session-3", nil
+	})
+
+	evictedPair, err := helper.GenerateTokenPair(testAccessSecret, testRefreshSecret, 15*time.Minute, 24*time.Hour, "01937480-0000-7000-8000-000000000001", "rpurnamasidiq@gmail.com", "owner", "session-1")
+	if err != nil {
+		t.Fatalf("GenerateTokenPair: %v", err)
+	}
+
+	reqEvicted := httptest.NewRequest(http.MethodGet, "/auth/me", nil)
+	reqEvicted.Header.Set("Authorization", "Bearer "+evictedPair.AccessToken)
+	recEvicted := httptest.NewRecorder()
+	srv.ServeHTTP(recEvicted, reqEvicted)
+	if recEvicted.Code != helper.StatusUnauthorized {
+		t.Fatalf("GET /auth/me with evicted session = %d, want 401", recEvicted.Code)
+	}
+
+	activePair, err := helper.GenerateTokenPair(testAccessSecret, testRefreshSecret, 15*time.Minute, 24*time.Hour, "01937480-0000-7000-8000-000000000001", "rpurnamasidiq@gmail.com", "owner", "session-2")
+	if err != nil {
+		t.Fatalf("GenerateTokenPair active: %v", err)
+	}
+
+	reqActive := httptest.NewRequest(http.MethodGet, "/auth/me", nil)
+	reqActive.Header.Set("Authorization", "Bearer "+activePair.AccessToken)
+	recActive := httptest.NewRecorder()
+	srv.ServeHTTP(recActive, reqActive)
+	// Passes auth middleware and hits nil DB -> 503
+	if recActive.Code != helper.StatusServiceUnavailable {
+		t.Fatalf("GET /auth/me with active session = %d, want 503", recActive.Code)
+	}
+}

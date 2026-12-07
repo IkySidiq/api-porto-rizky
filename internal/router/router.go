@@ -82,6 +82,12 @@ func New(deps Dependencies) http.Handler {
 	authSetSvc := authset.NewService(authSetRepo, deps.JWTAccessSecret, deps.JWTRefreshSecret, deps.JWTAccessTTL, deps.JWTRefreshTTL)
 	authset.RegisterRoutes(r, authset.NewHandler(authSetSvc))
 
+	if deps.DB != nil {
+		helper.SetSessionValidator(authSetRepo.IsSessionActive)
+	} else {
+		helper.SetSessionValidator(nil)
+	}
+
 	userGetRepo := userget.NewRepository(deps.DB)
 	userGetSvc := userget.NewService(userGetRepo)
 	userget.RegisterRoutes(r, userget.NewHandler(userGetSvc), deps.JWTAccessSecret)

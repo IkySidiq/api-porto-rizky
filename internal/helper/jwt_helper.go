@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -27,8 +28,30 @@ type TokenClaims struct {
 	UserID    string `json:"user_id"`
 	Email     string `json:"email"`
 	Role      string `json:"role"`
+	SessionID string `json:"session_id,omitempty"`
 	TokenType string `json:"token_type"`
 	jwt.RegisteredClaims
+}
+
+// SessionValidator checks whether a session ID is still active in the store.
+type SessionValidator func(ctx context.Context, sessionID string) (bool, error)
+
+var (
+	sessionValidatorMu sync.RWMutex
+	sessionValidator   SessionValidator
+)
+
+// SetSessionValidator registers (or clears when nil) the active session checker used by AuthRoute.
+func SetSessionValidator(v SessionValidator) {
+	sessionValidatorMu.Lock()
+	defer sessionValidatorMu.Unlock()
+	sessionValidator = v
+}
+
+func getSessionValidator() SessionValidator {
+	sessionValidatorMu.RLock()
+	defer sessionValidatorMu.RUnlock()
+	return sessionValidator
 }
 
 // TokenPair represents an access + refresh token response with UTC+7 expiry timestamps.
@@ -58,7 +81,13 @@ func GenerateTokenPair(
 	accessSecret, refreshSecret string,
 	accessTTL, refreshTTL time.Duration,
 	userID, email, role string,
+	sessionID ...string,
 ) (*TokenPair, error) {
+	sid := ""
+	if len(sessionID) > 0 {
+		sid = sessionID[0]
+	}
+
 	now := NowWIB()
 	accessExp := now.Add(accessTTL)
 	refreshExp := now.Add(refreshTTL)
@@ -67,6 +96,7 @@ func GenerateTokenPair(
 		UserID:    userID,
 		Email:     email,
 		Role:      role,
+		SessionID: sid,
 		TokenType: TokenTypeAccess,
 		RegisteredClaims: jwt.RegisteredClaims{
 			Subject:   userID,
@@ -82,6 +112,7 @@ func GenerateTokenPair(
 		UserID:    userID,
 		Email:     email,
 		Role:      role,
+		SessionID: sid,
 		TokenType: TokenTypeRefresh,
 		RegisteredClaims: jwt.RegisteredClaims{
 			Subject:   userID,
@@ -166,6 +197,24 @@ func AuthRoute(accessSecret string, next httprouter.Handle) httprouter.Handle {
 		if err != nil {
 			HandleError(w, r, err)
 			return
+		}
+
+		if validator := getSessionValidator(); validator != nil {
+			if claims.SessionID == "" {
+				endpoint := fmt.Sprintf("%s %s", r.Method, r.URL.Path)
+				Unauthorized(w, "Sesi login tidak ditemukan, silakan login ulang", endpoint)
+				return
+			}
+			active, err := validator(r.Context(), claims.SessionID)
+			if err != nil {
+				HandleError(w, r, err)
+				return
+			}
+			if !active {
+				endpoint := fmt.Sprintf("%s %s", r.Method, r.URL.Path)
+				Unauthorized(w, "Sesi telah berakhir atau dikeluarkan oleh login di perangkat lain", endpoint)
+				return
+			}
 		}
 
 		ctx := context.WithValue(r.Context(), claimsContextKey, claims)
