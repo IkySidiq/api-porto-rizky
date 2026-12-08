@@ -49,7 +49,7 @@ func validateUpsertRequest(req UpsertTechnologyRequest) (string, []string, *stri
 	if req.Icon != nil {
 		icon := strings.TrimSpace(*req.Icon)
 		switch icon {
-		case "code", "cloud", "cpu", "globe", "zap":
+		case "code", "cloud", "cpu", "globe", "zap", "pliers", "gear", "wrench", "database", "terminal":
 			return name, cleaned, &icon, nil
 		default:
 			return "", nil, nil, helper.NewAppError(helper.ErrCategoryBadRequest, helper.StatusBadRequest, "icon tidak valid", nil)

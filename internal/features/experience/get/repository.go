@@ -25,7 +25,7 @@ func (r *Repository) FindAll(ctx context.Context) ([]experience.WorkExperience, 
 	}
 
 	const query = `
-		SELECT id, user_id, slug, company_name, position,
+		SELECT id, user_id, slug, company_name, position, location,
 		       to_char(start_date, 'YYYY-MM-DD'),
 		       CASE WHEN end_date IS NOT NULL THEN to_char(end_date, 'YYYY-MM-DD') ELSE NULL END,
 		       is_current, description, thumbnail_url, created_at, updated_at
@@ -44,7 +44,7 @@ func (r *Repository) FindAll(ctx context.Context) ([]experience.WorkExperience, 
 		var rawThumb []byte
 		var createdAt, updatedAt time.Time
 		if err := rows.Scan(
-			&e.ID, &e.UserID, &e.Slug, &e.CompanyName, &e.Position,
+			&e.ID, &e.UserID, &e.Slug, &e.CompanyName, &e.Position, &e.Location,
 			&e.StartDate, &e.EndDate, &e.IsCurrent, &e.Description, &rawThumb,
 			&createdAt, &updatedAt,
 		); err != nil {
@@ -74,7 +74,7 @@ func (r *Repository) FindByID(ctx context.Context, idOrSlug string) (*experience
 	}
 
 	query := `
-		SELECT id, user_id, slug, company_name, position,
+		SELECT id, user_id, slug, company_name, position, location,
 		       to_char(start_date, 'YYYY-MM-DD'),
 		       CASE WHEN end_date IS NOT NULL THEN to_char(end_date, 'YYYY-MM-DD') ELSE NULL END,
 		       is_current, description, thumbnail_url, created_at, updated_at
@@ -85,7 +85,7 @@ func (r *Repository) FindByID(ctx context.Context, idOrSlug string) (*experience
 	var rawThumb []byte
 	var createdAt, updatedAt time.Time
 	err := r.db.QueryRow(ctx, query, idOrSlug).Scan(
-		&e.ID, &e.UserID, &e.Slug, &e.CompanyName, &e.Position,
+		&e.ID, &e.UserID, &e.Slug, &e.CompanyName, &e.Position, &e.Location,
 		&e.StartDate, &e.EndDate, &e.IsCurrent, &e.Description, &rawThumb,
 		&createdAt, &updatedAt,
 	)

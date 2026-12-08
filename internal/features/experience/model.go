@@ -9,6 +9,7 @@ type WorkExperience struct {
 	Slug         string         `json:"slug"`
 	CompanyName  string         `json:"company_name"`
 	Position     string         `json:"position"`
+	Location     string         `json:"location"`
 	StartDate    string         `json:"start_date"`
 	EndDate      *string        `json:"end_date"`
 	IsCurrent    bool           `json:"is_current"`

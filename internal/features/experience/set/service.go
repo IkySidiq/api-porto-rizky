@@ -33,6 +33,9 @@ func NewService(repo *Repository) *Service {
 }
 
 func validateUpsertRequest(req UpsertExperienceRequest) error {
+	if len([]rune(strings.TrimSpace(req.Location))) > 150 {
+		return helper.NewAppError(helper.ErrCategoryBadRequest, helper.StatusBadRequest, "location maksimal 150 karakter", nil)
+	}
 	if strings.TrimSpace(req.CompanyName) == "" ||
 		strings.TrimSpace(req.Position) == "" ||
 		strings.TrimSpace(req.StartDate) == "" ||
@@ -97,6 +100,7 @@ func (s *Service) Create(ctx context.Context, userID string, req UpsertExperienc
 		Slug:         resolveSlug(req),
 		CompanyName:  strings.TrimSpace(req.CompanyName),
 		Position:     strings.TrimSpace(req.Position),
+		Location:     strings.TrimSpace(req.Location),
 		StartDate:    strings.TrimSpace(req.StartDate),
 		EndDate:      req.EndDate,
 		IsCurrent:    req.IsCurrent,
@@ -114,6 +118,7 @@ func (s *Service) Update(ctx context.Context, id string, req UpsertExperienceReq
 		Slug:         resolveSlug(req),
 		CompanyName:  strings.TrimSpace(req.CompanyName),
 		Position:     strings.TrimSpace(req.Position),
+		Location:     strings.TrimSpace(req.Location),
 		StartDate:    strings.TrimSpace(req.StartDate),
 		EndDate:      req.EndDate,
 		IsCurrent:    req.IsCurrent,

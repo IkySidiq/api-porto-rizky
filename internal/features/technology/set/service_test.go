@@ -3,6 +3,15 @@ package set
 import "testing"
 
 func TestValidateUpsertRequestIcon(t *testing.T) {
+	for _, value := range []string{"code", "cloud", "cpu", "globe", "zap", "pliers", "gear", "wrench", "database", "terminal"} {
+		_, _, selected, err := validateUpsertRequest(UpsertTechnologyRequest{
+			Name: "Tools", Data: []string{"Go"}, Icon: &value,
+		})
+		if err != nil || selected == nil || *selected != value {
+			t.Fatalf("icon %q: selected=%v err=%v", value, selected, err)
+		}
+	}
+
 	valid := "cloud"
 	name, data, icon, err := validateUpsertRequest(UpsertTechnologyRequest{
 		Name: "Data & Cloud", Data: []string{"Redis"}, Icon: &valid,

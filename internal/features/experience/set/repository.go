@@ -35,9 +35,9 @@ func (r *Repository) Create(ctx context.Context, e *experience.WorkExperience) (
 	}
 
 	const query = `
-		INSERT INTO work_experiences (id, user_id, slug, company_name, position, start_date, end_date, is_current, description, thumbnail_url)
-		VALUES ($1, $2, $3, $4, $5, $6::date, $7::date, $8, $9, $10::jsonb)
-		RETURNING id, user_id, slug, company_name, position,
+		INSERT INTO work_experiences (id, user_id, slug, company_name, position, location, start_date, end_date, is_current, description, thumbnail_url)
+		VALUES ($1, $2, $3, $4, $5, $6, $7::date, $8::date, $9, $10, $11::jsonb)
+		RETURNING id, user_id, slug, company_name, position, location,
 		          to_char(start_date, 'YYYY-MM-DD'),
 		          CASE WHEN end_date IS NOT NULL THEN to_char(end_date, 'YYYY-MM-DD') ELSE NULL END,
 		          is_current, description, thumbnail_url, created_at, updated_at
@@ -47,9 +47,9 @@ func (r *Repository) Create(ctx context.Context, e *experience.WorkExperience) (
 	var createdAt, updatedAt time.Time
 	err = r.db.QueryRow(
 		ctx, query,
-		id.String(), e.UserID, e.Slug, e.CompanyName, e.Position, e.StartDate, e.EndDate, e.IsCurrent, e.Description, rawThumb,
+		id.String(), e.UserID, e.Slug, e.CompanyName, e.Position, e.Location, e.StartDate, e.EndDate, e.IsCurrent, e.Description, rawThumb,
 	).Scan(
-		&out.ID, &out.UserID, &out.Slug, &out.CompanyName, &out.Position,
+		&out.ID, &out.UserID, &out.Slug, &out.CompanyName, &out.Position, &out.Location,
 		&out.StartDate, &out.EndDate, &out.IsCurrent, &out.Description, &returnedThumb,
 		&createdAt, &updatedAt,
 	)
@@ -89,14 +89,15 @@ func (r *Repository) Update(ctx context.Context, id string, e *experience.WorkEx
 		SET slug = $1,
 		    company_name = $2,
 		    position = $3,
-		    start_date = $4::date,
-		    end_date = $5::date,
-		    is_current = $6,
-		    description = $7,
-		    thumbnail_url = $8::jsonb,
+		    location = $4,
+		    start_date = $5::date,
+		    end_date = $6::date,
+		    is_current = $7,
+		    description = $8,
+		    thumbnail_url = $9::jsonb,
 		    updated_at = NOW()
-		WHERE id = $9
-		RETURNING id, user_id, slug, company_name, position,
+		WHERE id = $10
+		RETURNING id, user_id, slug, company_name, position, location,
 		          to_char(start_date, 'YYYY-MM-DD'),
 		          CASE WHEN end_date IS NOT NULL THEN to_char(end_date, 'YYYY-MM-DD') ELSE NULL END,
 		          is_current, description, thumbnail_url, created_at, updated_at
@@ -106,9 +107,9 @@ func (r *Repository) Update(ctx context.Context, id string, e *experience.WorkEx
 	var createdAt, updatedAt time.Time
 	err = r.db.QueryRow(
 		ctx, query,
-		e.Slug, e.CompanyName, e.Position, e.StartDate, e.EndDate, e.IsCurrent, e.Description, rawThumb, id,
+		e.Slug, e.CompanyName, e.Position, e.Location, e.StartDate, e.EndDate, e.IsCurrent, e.Description, rawThumb, id,
 	).Scan(
-		&out.ID, &out.UserID, &out.Slug, &out.CompanyName, &out.Position,
+		&out.ID, &out.UserID, &out.Slug, &out.CompanyName, &out.Position, &out.Location,
 		&out.StartDate, &out.EndDate, &out.IsCurrent, &out.Description, &returnedThumb,
 		&createdAt, &updatedAt,
 	)
