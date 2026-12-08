@@ -16,19 +16,19 @@ func NewService(repo *Repository) *Service {
 	return &Service{repo: repo}
 }
 
-func validateUpsertRequest(req UpsertTechnologyRequest) (string, []string, error) {
+func validateUpsertRequest(req UpsertTechnologyRequest) (string, []string, *string, error) {
 	name := strings.TrimSpace(req.Name)
 	if name == "" {
-		return "", nil, helper.NewAppError(helper.ErrCategoryBadRequest, helper.StatusBadRequest, "name wajib diisi", nil)
+		return "", nil, nil, helper.NewAppError(helper.ErrCategoryBadRequest, helper.StatusBadRequest, "name wajib diisi", nil)
 	}
 	if len(name) > 100 {
-		return "", nil, helper.NewAppError(helper.ErrCategoryBadRequest, helper.StatusBadRequest, "name maksimal 100 karakter", nil)
+		return "", nil, nil, helper.NewAppError(helper.ErrCategoryBadRequest, helper.StatusBadRequest, "name maksimal 100 karakter", nil)
 	}
 	if req.Data == nil {
-		return "", nil, helper.NewAppError(helper.ErrCategoryBadRequest, helper.StatusBadRequest, "data wajib berupa array string", nil)
+		return "", nil, nil, helper.NewAppError(helper.ErrCategoryBadRequest, helper.StatusBadRequest, "data wajib berupa array string", nil)
 	}
 	if len(req.Data) > 50 {
-		return "", nil, helper.NewAppError(helper.ErrCategoryBadRequest, helper.StatusBadRequest, "data maksimal 50 item", nil)
+		return "", nil, nil, helper.NewAppError(helper.ErrCategoryBadRequest, helper.StatusBadRequest, "data maksimal 50 item", nil)
 	}
 
 	cleaned := make([]string, 0, len(req.Data))
@@ -38,31 +38,40 @@ func validateUpsertRequest(req UpsertTechnologyRequest) (string, []string, error
 			continue
 		}
 		if len(trimmed) > 100 {
-			return "", nil, helper.NewAppError(helper.ErrCategoryBadRequest, helper.StatusBadRequest, "Setiap item pada data maksimal 100 karakter", nil)
+			return "", nil, nil, helper.NewAppError(helper.ErrCategoryBadRequest, helper.StatusBadRequest, "Setiap item pada data maksimal 100 karakter", nil)
 		}
 		cleaned = append(cleaned, trimmed)
 	}
 	if len(cleaned) == 0 {
-		return "", nil, helper.NewAppError(helper.ErrCategoryBadRequest, helper.StatusBadRequest, "data tidak boleh kosong", nil)
+		return "", nil, nil, helper.NewAppError(helper.ErrCategoryBadRequest, helper.StatusBadRequest, "data tidak boleh kosong", nil)
 	}
 
-	return name, cleaned, nil
+	if req.Icon != nil {
+		icon := strings.TrimSpace(*req.Icon)
+		switch icon {
+		case "code", "cloud", "cpu", "globe", "zap":
+			return name, cleaned, &icon, nil
+		default:
+			return "", nil, nil, helper.NewAppError(helper.ErrCategoryBadRequest, helper.StatusBadRequest, "icon tidak valid", nil)
+		}
+	}
+	return name, cleaned, nil, nil
 }
 
 func (s *Service) Create(ctx context.Context, req UpsertTechnologyRequest) (*technology.Technology, error) {
-	name, data, err := validateUpsertRequest(req)
+	name, data, icon, err := validateUpsertRequest(req)
 	if err != nil {
 		return nil, err
 	}
-	return s.repo.Create(ctx, name, data)
+	return s.repo.Create(ctx, name, data, icon)
 }
 
 func (s *Service) Update(ctx context.Context, id string, req UpsertTechnologyRequest) (*technology.Technology, error) {
-	name, data, err := validateUpsertRequest(req)
+	name, data, icon, err := validateUpsertRequest(req)
 	if err != nil {
 		return nil, err
 	}
-	return s.repo.Update(ctx, id, name, data)
+	return s.repo.Update(ctx, id, name, data, icon)
 }
 
 func (s *Service) Delete(ctx context.Context, id string) error {

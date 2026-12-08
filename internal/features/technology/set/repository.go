@@ -21,7 +21,7 @@ func NewRepository(db *pgxpool.Pool) *Repository {
 	return &Repository{db: db}
 }
 
-func (r *Repository) Create(ctx context.Context, name string, data []string) (*technology.Technology, error) {
+func (r *Repository) Create(ctx context.Context, name string, data []string, icon *string) (*technology.Technology, error) {
 	if r.db == nil {
 		return nil, helper.NewAppError(helper.ErrCategoryDatabase, helper.StatusServiceUnavailable, "Database belum terhubung", nil)
 	}
@@ -36,15 +36,15 @@ func (r *Repository) Create(ctx context.Context, name string, data []string) (*t
 	}
 
 	const query = `
-		INSERT INTO technologies (id, name, data)
-		VALUES ($1, $2, $3::jsonb)
-		RETURNING id, name, data, created_at, updated_at
+		INSERT INTO technologies (id, name, data, icon)
+		VALUES ($1, $2, $3::jsonb, $4)
+		RETURNING id, name, data, icon, created_at, updated_at
 	`
 	var out technology.Technology
 	var returnedRaw []byte
 	var createdAt, updatedAt time.Time
-	err = r.db.QueryRow(ctx, query, id.String(), name, rawData).Scan(
-		&out.ID, &out.Name, &returnedRaw, &createdAt, &updatedAt,
+	err = r.db.QueryRow(ctx, query, id.String(), name, rawData, icon).Scan(
+		&out.ID, &out.Name, &returnedRaw, &out.Icon, &createdAt, &updatedAt,
 	)
 	if err != nil {
 		return nil, err
@@ -57,7 +57,7 @@ func (r *Repository) Create(ctx context.Context, name string, data []string) (*t
 	return &out, nil
 }
 
-func (r *Repository) Update(ctx context.Context, id, name string, data []string) (*technology.Technology, error) {
+func (r *Repository) Update(ctx context.Context, id, name string, data []string, icon *string) (*technology.Technology, error) {
 	if r.db == nil {
 		return nil, helper.NewAppError(helper.ErrCategoryDatabase, helper.StatusServiceUnavailable, "Database belum terhubung", nil)
 	}
@@ -71,15 +71,16 @@ func (r *Repository) Update(ctx context.Context, id, name string, data []string)
 		UPDATE technologies
 		SET name = $1,
 		    data = $2::jsonb,
+		    icon = COALESCE($3, icon),
 		    updated_at = NOW()
-		WHERE id = $3
-		RETURNING id, name, data, created_at, updated_at
+		WHERE id = $4
+		RETURNING id, name, data, icon, created_at, updated_at
 	`
 	var out technology.Technology
 	var returnedRaw []byte
 	var createdAt, updatedAt time.Time
-	err = r.db.QueryRow(ctx, query, name, rawData, id).Scan(
-		&out.ID, &out.Name, &returnedRaw, &createdAt, &updatedAt,
+	err = r.db.QueryRow(ctx, query, name, rawData, icon, id).Scan(
+		&out.ID, &out.Name, &returnedRaw, &out.Icon, &createdAt, &updatedAt,
 	)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {

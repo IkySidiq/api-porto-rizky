@@ -26,7 +26,7 @@ func (r *Repository) FindAll(ctx context.Context) ([]technology.Technology, erro
 	}
 
 	const query = `
-		SELECT id, name, data, created_at, updated_at
+		SELECT id, name, data, icon, created_at, updated_at
 		FROM technologies
 		ORDER BY created_at ASC
 	`
@@ -41,7 +41,7 @@ func (r *Repository) FindAll(ctx context.Context) ([]technology.Technology, erro
 		var t technology.Technology
 		var rawData []byte
 		var createdAt, updatedAt time.Time
-		if err := rows.Scan(&t.ID, &t.Name, &rawData, &createdAt, &updatedAt); err != nil {
+		if err := rows.Scan(&t.ID, &t.Name, &rawData, &t.Icon, &createdAt, &updatedAt); err != nil {
 			return nil, err
 		}
 		if err := json.Unmarshal(rawData, &t.Data); err != nil {
@@ -66,14 +66,14 @@ func (r *Repository) FindByID(ctx context.Context, id string) (*technology.Techn
 	}
 
 	const query = `
-		SELECT id, name, data, created_at, updated_at
+		SELECT id, name, data, icon, created_at, updated_at
 		FROM technologies
 		WHERE id = $1
 	`
 	var t technology.Technology
 	var rawData []byte
 	var createdAt, updatedAt time.Time
-	err := r.db.QueryRow(ctx, query, id).Scan(&t.ID, &t.Name, &rawData, &createdAt, &updatedAt)
+	err := r.db.QueryRow(ctx, query, id).Scan(&t.ID, &t.Name, &rawData, &t.Icon, &createdAt, &updatedAt)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, helper.NewAppError(helper.ErrCategoryNotFound, helper.StatusNotFound, "Data technology tidak ditemukan", err)
